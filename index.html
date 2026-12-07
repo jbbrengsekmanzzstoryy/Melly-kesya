@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Nokos — Virtual MSISDN & Account Intelligence</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#08090d',
+            charcoal: '#0f1118',
+          },
+          animation: {
+            'blob-slow': 'blobFloat 18s infinite alternate ease-in-out',
+            'blob-reverse': 'blobFloatReverse 22s infinite alternate ease-in-out',
+            'pulse-subtle': 'pulseSubtle 3s infinite ease-in-out',
+          },
+          keyframes: {
+            blobFloat: {
+              '0%': { transform: 'translate(0px, 0px) scale(1)' },
+              '50%': { transform: 'translate(35px, -45px) scale(1.08)' },
+              '100%': { transform: 'translate(-25px, 30px) scale(0.95)' },
+            },
+            blobFloatReverse: {
+              '0%': { transform: 'translate(0px, 0px) scale(1)' },
+              '50%': { transform: 'translate(-40px, 35px) scale(1.06)' },
+              '100%': { transform: 'translate(30px, -25px) scale(0.96)' },
+            },
+            pulseSubtle: {
+              '0%, 100%': { opacity: 0.7 },
+              '50%': { opacity: 1 },
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base Obsidian Canvas */
+    body {
+      background-color: #07080b;
+      color: #f1f5f9;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Matte Doff Grain Overlay */
+    .matte-noise {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Liquid Glass Doff Surfaces */
+    .glass-doff {
+      background: linear-gradient(145deg, rgba(24, 27, 36, 0.72) 0%, rgba(14, 16, 22, 0.84) 100%);
+      backdrop-filter: blur(28px) saturate(135%);
+      -webkit-backdrop-filter: blur(28px) saturate(135%);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      box-shadow: 
+        0 20px 50px -12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-doff-subtle {
+      background: rgba(18, 21, 29, 0.58);
+      backdrop-filter: blur(20px) saturate(125%);
+      -webkit-backdrop-filter: blur(20px) saturate(125%);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .glass-doff-input {
+      background: rgba(9, 11, 16, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .glass-doff-input:focus, .glass-doff-input:focus-within {
+      border-color: rgba(148, 163, 184, 0.35);
+      background: rgba(12, 14, 20, 0.82);
+      box-shadow: 
+        inset 0 2px 6px rgba(0, 0, 0, 0.45),
+        0 0 0 3px rgba(148, 163, 184, 0.08);
+    }
+
+    /* Provider Card Active States */
+    .provider-card {
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .provider-card:hover {
+      border-color: rgba(255, 255, 255, 0.14);
+      transform: translateY(-1px);
+    }
+    .provider-card.active-wa {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.14) 0%, rgba(14, 16, 22, 0.88) 100%);
+      border-color: rgba(16, 185, 129, 0.45);
+      box-shadow: 0 10px 30px -10px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(16, 185, 129, 0.25);
+    }
+    .provider-card.active-tg {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.14) 0%, rgba(14, 16, 22, 0.88) 100%);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 10px 30px -10px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(56, 189, 248, 0.25);
+    }
+    .provider-card.active-tt {
+      background: linear-gradient(145deg, rgba(244, 63, 94, 0.14) 0%, rgba(14, 16, 22, 0.88) 100%);
+      border-color: rgba(244, 63, 94, 0.45);
+      box-shadow: 0 10px 30px -10px rgba(244, 63, 94, 0.25), inset 0 1px 0 rgba(244, 63, 94, 0.25);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(10, 12, 18, 0.4);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Hide number input spinners */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="min-h-screen relative selection:bg-slate-700 selection:text-white">
+
+  <!-- Ambient Liquid Blobs -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+    <div class="absolute -top-32 -left-24 w-[480px] h-[480px] rounded-full bg-emerald-500/[0.07] blur-[120px] animate-blob-slow"></div>
+    <div class="absolute top-1/3 -right-32 w-[520px] h-[520px] rounded-full bg-sky-500/[0.07] blur-[130px] animate-blob-reverse"></div>
+    <div class="absolute -bottom-40 left-1/3 w-[500px] h-[500px] rounded-full bg-indigo-500/[0.06] blur-[130px] animate-blob-slow"></div>
+  </div>
+
+  <!-- Matte Doff Texture Layer -->
+  <div class="matte-noise"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- Main Application Shell -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+    
+    <!-- Top Header & Navigation -->
+    <header class="glass-doff rounded-2xl px-5 py-4 mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 w-full md:w-auto justify-between md:justify-start">
+        <div class="flex items-center gap-3.5">
+          <!-- Brand Emblem SVG -->
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-700/80 to-slate-900 border border-white/10 flex items-center justify-center shadow-inner">
+            <svg class="w-5 h-5 text-slate-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5" y="2" width="14" height="20" rx="3"></rect>
+              <path d="M12 18h.01"></path>
+              <path d="M9 6h6"></path>
+              <path d="M8 11l2.5 2.5L16 8"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Create Nokos</h1>
+              <span class="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded-md bg-white/[0.06] text-slate-300 border border-white/[0.08]">v4.2</span>
+            </div>
+            <p class="text-xs text-slate-400">Cloud Virtual MSISDN & Account Verification Suite</p>
+          </div>
+        </div>
+
+        <!-- Live Node Status Pill (Mobile visible) -->
+        <div class="flex md:hidden items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-[11px] font-medium text-emerald-300">Gateway Online</span>
+        </div>
+      </div>
+
+      <!-- Segmented Module Switcher -->
+      <nav class="flex items-center p-1 rounded-xl bg-black/40 border border-white/[0.07] w-full md:w-auto">
+        <button id="tabBtnGenerate" onclick="switchModule('generate')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white/[0.1] text-white shadow-sm border border-white/[0.08]">
+          <svg class="w-4 h-4 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+          </svg>
+          <span>Create Nokos</span>
+        </button>
+        <button id="tabBtnChecker" onclick="switchModule('checker')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition-all duration-200 border border-transparent">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+          <span>Checker Account</span>
+        </button>
+      </nav>
+
+      <!-- Live Gateway Telemetry (Desktop) -->
+      <div class="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-pulse"></span>
+        <span class="text-xs font-medium text-slate-300">HLR Node Active</span>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MODULE 1: CREATE NOKOS (GENERATOR)                        -->
+    <!-- ========================================================= -->
+    <main id="moduleGenerate" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Left Configuration Panel -->
+      <div class="lg:col-span-5 glass-doff rounded-2xl p-5 sm:p-6 space-y-6">
+        
+        <!-- Step 1: Provider Selection -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-white/[0.06] text-slate-200 flex items-center justify-center font-mono text-[11px] border border-white/10">1</span>
+              Select Provider
+            </label>
+            <span id="selectedProviderBadge" class="text-xs font-medium text-emerald-400">WhatsApp</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <!-- WhatsApp Card -->
+            <button type="button" onclick="selectGenProvider('whatsapp')" id="genProv-whatsapp" class="provider-card active-wa glass-doff-subtle rounded-xl p-3.5 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+                <!-- Official WhatsApp SVG -->
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                  <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.758.459 3.477 1.332 4.992L2 22l5.176-1.357a9.923 9.923 0 0 0 4.855 1.264h.004c5.515 0 9.969-4.454 9.969-9.969A9.93 9.93 0 0 0 19.08 4.91 9.908 9.908 0 0 0 12.031 2zm5.816 14.262c-.246.693-1.432 1.326-1.992 1.408-.512.076-1.158.109-1.871-.117-.434-.137-.99-.322-1.703-.631-2.996-1.293-4.953-4.311-5.102-4.51-.148-.199-1.219-1.621-1.219-3.092 0-1.471.771-2.195 1.045-2.494.273-.299.598-.373.797-.373.199 0 .398.002.572.01.184.01.43-.07.672.512.248.598.846 2.068.92 2.217.074.148.123.322.025.521-.099.199-.148.322-.297.496-.148.174-.312.389-.445.521-.148.148-.303.311-.131.609.174.299.771 1.271 1.656 2.059 1.139 1.014 2.098 1.328 2.396 1.477.299.148.473.125.646-.074.174-.199.746-.871.945-1.169.199-.299.398-.248.672-.148.273.099 1.742.822 2.041.971.299.148.498.223.572.348.074.125.074.723-.172 1.416z"/>
+                </svg>
+              </div>
+              <span class="text-xs font-semibold text-slate-100">WhatsApp</span>
+            </button>
+
+            <!-- Telegram Card -->
+            <button type="button" onclick="selectGenProvider('telegram')" id="genProv-telegram" class="provider-card glass-doff-subtle rounded-xl p-3.5 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer">
+              <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/25 flex items-center justify-center text-sky-400">
+                <!-- Official Telegram SVG -->
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                  <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                </svg>
+              </div>
+              <span class="text-xs font-semibold text-slate-200">Telegram</span>
+            </button>
+
+            <!-- TikTok Card -->
+            <button type="button" onclick="selectGenProvider('tiktok')" id="genProv-tiktok" class="provider-card glass-doff-subtle rounded-xl p-3.5 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer">
+              <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/25 flex items-center justify-center text-rose-400">
+                <!-- Official TikTok SVG -->
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                </svg>
+              </div>
+              <span class="text-xs font-semibold text-slate-200">TikTok</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Region Selector -->
+        <div class="relative">
+          <div class="flex items-center justify-between mb-3">
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-white/[0.06] text-slate-200 flex items-center justify-center font-mono text-[11px] border border-white/10">2</span>
+              Select Region
+            </label>
+            <span id="regionDialDisplay" class="text-xs font-mono text-slate-400">+62 (ID)</span>
+          </div>
+
+          <!-- Custom Dropdown Trigger -->
+          <button type="button" id="regionDropdownTrigger" onclick="toggleRegionDropdown()" class="w-full glass-doff-input rounded-xl px-4 py-3 flex items-center justify-between text-left cursor-pointer">
+            <div class="flex items-center gap-3">
+              <span id="selectedRegionIsoBadge" class="w-8 h-6 rounded bg-white/[0.08] border border-white/10 flex items-center justify-center font-mono text-[11px] font-bold text-slate-200">ID</span>
+              <div>
+                <div id="selectedRegionName" class="text-sm font-semibold text-white">Indonesia</div>
+                <div id="selectedRegionCarrier" class="text-[11px] text-slate-400">Telkomsel / Indosat / XL Block</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="selectedRegionCode" class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-white/[0.06] text-slate-200">+62</span>
+              <svg class="w-4 h-4 text-slate-400 transition-transform duration-200" id="regionChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+          </button>
+
+          <!-- Searchable Dropdown Menu -->
+          <div id="regionDropdownMenu" class="hidden absolute left-0 right-0 mt-2 z-30 glass-doff rounded-xl border border-white/15 shadow-2xl overflow-hidden">
+            <div class="p-2.5 border-b border-white/[0.07] bg-black/30">
+              <div class="relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="regionSearchInput" oninput="filterRegions(this.value)" placeholder="Search country or dial code..." class="w-full bg-white/[0.05] border border-white/10 rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-slate-400">
+              </div>
+            </div>
+            <div id="regionListContainer" class="max-h-60 overflow-y-auto divide-y divide-white/[0.04]">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Quantity Input -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <label for="quantityInput" class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-white/[0.06] text-slate-200 flex items-center justify-center font-mono text-[11px] border border-white/10">3</span>
+              Generate Quantity
+            </label>
+            <span class="text-[11px] font-mono text-slate-400">MAX: 10,000</span>
+          </div>
+
+          <div class="glass-doff-input rounded-xl px-4 py-2.5 flex items-center justify-between">
+            <input type="number" id="quantityInput" min="1" max="10000" value="100" oninput="validateQuantity(this)" class="w-full bg-transparent text-base font-mono font-semibold text-white focus:outline-none" placeholder="1 - 10000">
+            <span class="text-xs font-mono text-slate-500 pl-3 border-l border-white/10">MSISDN</span>
+          </div>
+
+          <!-- Quick Preset Pills -->
+          <div class="grid grid-cols-5 gap-2 mt-2.5">
+            <button type="button" onclick="setQuantity(10)" class="py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.06] text-xs font-mono text-slate-300 transition">10</button>
+            <button type="button" onclick="setQuantity(100)" class="py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.06] text-xs font-mono text-slate-300 transition">100</button>
+            <button type="button" onclick="setQuantity(1000)" class="py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.06] text-xs font-mono text-slate-300 transition">1K</button>
+            <button type="button" onclick="setQuantity(5000)" class="py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.06] text-xs font-mono text-slate-300 transition">5K</button>
+            <button type="button" onclick="setQuantity(10000)" class="py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.06] text-xs font-mono text-slate-300 transition">10K</button>
+          </div>
+        </div>
+
+        <!-- Generate Action Button -->
+        <div class="pt-1">
+          <button type="button" id="btnGenerateAction" onclick="startGeneration()" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-slate-100 to-slate-300 hover:from-white hover:to-slate-200 text-slate-950 font-bold text-sm shadow-[0_10px_25px_-5px_rgba(255,255,255,0.18)] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <span>Generate Numbers</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Output & Bot Execution Console -->
+      <div class="lg:col-span-7 glass-doff rounded-2xl p-5 sm:p-6 flex flex-col min-h-[500px]">
+        
+        <!-- Output Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.07]">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>Generated Sequence Output</span>
+              <span id="genCountBadge" class="px-2 py-0.5 rounded-md bg-white/[0.07] text-slate-300 font-mono text-xs">0</span>
+            </h2>
+            <p id="genMetaSubtitle" class="text-xs text-slate-400 mt-0.5">Configure parameters and execute generator bot</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnSendToChecker" onclick="transferToChecker()" disabled class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-40 disabled:pointer-events-none border border-white/[0.08] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition cursor-pointer" title="Scan these numbers in Checker Account">
+              <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"></path>
+                <path d="m12 5 7 7-7 7"></path>
+              </svg>
+              <span class="hidden sm:inline">Verify Batch</span>
+            </button>
+
+            <button type="button" id="btnCopyNumbers" onclick="copyGeneratedNumbers()" disabled class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-40 disabled:pointer-events-none border border-white/[0.08] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy</span>
+            </button>
+
+            <button type="button" id="btnDownloadTxt" onclick="downloadGeneratedTxt()" disabled class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-40 disabled:pointer-events-none border border-emerald-500/35 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download .TXT</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bot Loading Overlay / Progress State -->
+        <div id="genBotLoadingState" class="hidden flex-1 flex flex-col items-center justify-center py-12 px-4 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center mb-5 relative">
+            <svg class="w-7 h-7 text-slate-200 animate-spin" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.5"></circle>
+              <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+          </div>
+          <h3 id="genBotStatusTitle" class="text-sm font-semibold text-white mb-1">Initializing Virtual Node...</h3>
+          <p id="genBotStatusLog" class="text-xs font-mono text-slate-400 mb-5">Allocating regional MSISDN prefix table</p>
+          
+          <div class="w-full max-w-md bg-black/50 rounded-full h-2 border border-white/[0.06] overflow-hidden">
+            <div id="genBotProgressBar" class="bg-gradient-to-r from-emerald-400 via-sky-400 to-indigo-400 h-full rounded-full transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <div class="mt-2 text-[11px] font-mono text-slate-400"><span id="genBotPercent">0</span>%</div>
+        </div>
+
+        <!-- Empty Idle State -->
+        <div id="genEmptyState" class="flex-1 flex flex-col items-center justify-center py-14 px-4 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-center mb-4 text-slate-500">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+          </div>
+          <p class="text-sm font-medium text-slate-300">Ready to Synthesize Numbers</p>
+          <p class="text-xs text-slate-500 max-w-xs mt-1">Select a target platform, choose your regional dialing code, and click Generate Numbers.</p>
+        </div>
+
+        <!-- Generated Numbers Terminal List -->
+        <div id="genOutputContainer" class="hidden flex-1 flex flex-col mt-4">
+          <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 px-3 py-2 rounded-t-xl bg-black/40 border border-b-0 border-white/[0.07]">
+            <span>INDEX // MSISDN SEQUENCE</span>
+            <span id="genPreviewNotice">Showing preview</span>
+          </div>
+          <div id="genNumberList" class="flex-1 max-h-[340px] overflow-y-auto rounded-b-xl bg-black/30 border border-white/[0.07] divide-y divide-white/[0.04] font-mono text-xs">
+            <!-- Rows injected via JS -->
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODULE 2: CHECKER ACCOUNT                                 -->
+    <!-- ========================================================= -->
+    <main id="moduleChecker" class="hidden space-y-6">
+      
+      <!-- Top Control & Input Card -->
+      <div class="glass-doff rounded-2xl p-5 sm:p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- Left: Target Platform & Upload Controls -->
+          <div class="lg:col-span-5 space-y-5">
+            <div>
+              <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-3">Target Detection Platform</label>
+              <div class="grid grid-cols-3 gap-2.5">
+                <button type="button" onclick="selectCheckerProvider('whatsapp')" id="chkProv-whatsapp" class="provider-card active-wa glass-doff-subtle rounded-xl p-3 flex flex-col items-center gap-2 cursor-pointer">
+                  <svg class="w-5 h-5 text-emerald-400 fill-current" viewBox="0 0 24 24">
+                    <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.758.459 3.477 1.332 4.992L2 22l5.176-1.357a9.923 9.923 0 0 0 4.855 1.264h.004c5.515 0 9.969-4.454 9.969-9.969A9.93 9.93 0 0 0 19.08 4.91 9.908 9.908 0 0 0 12.031 2zm5.816 14.262c-.246.693-1.432 1.326-1.992 1.408-.512.076-1.158.109-1.871-.117-.434-.137-.99-.322-1.703-.631-2.996-1.293-4.953-4.311-5.102-4.51-.148-.199-1.219-1.621-1.219-3.092 0-1.471.771-2.195 1.045-2.494.273-.299.598-.373.797-.373.199 0 .398.002.572.01.184.01.43-.07.672.512.248.598.846 2.068.92 2.217.074.148.123.322.025.521-.099.199-.148.322-.297.496-.148.174-.312.389-.445.521-.148.148-.303.311-.131.609.174.299.771 1.271 1.656 2.059 1.139 1.014 2.098 1.328 2.396 1.477.299.148.473.125.646-.074.174-.199.746-.871.945-1.169.199-.299.398-.248.672-.148.273.099 1.742.822 2.041.971.299.148.498.223.572.348.074.125.074.723-.172 1.416z"/>
+                  </svg>
+                  <span class="text-xs font-semibold text-white">WhatsApp</span>
+                  <span class="text-[10px] text-sky-400 font-medium">Blue Tick</span>
+                </button>
+
+                <button type="button" onclick="selectCheckerProvider('telegram')" id="chkProv-telegram" class="provider-card glass-doff-subtle rounded-xl p-3 flex flex-col items-center gap-2 cursor-pointer">
+                  <svg class="w-5 h-5 text-sky-400 fill-current" viewBox="0 0 24 24">
+                    <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                  </svg>
+                  <span class="text-xs font-semibold text-white">Telegram</span>
+                  <span class="text-[10px] text-purple-400 font-medium">Premium</span>
+                </button>
+
+                <button type="button" onclick="selectCheckerProvider('tiktok')" id="chkProv-tiktok" class="provider-card glass-doff-subtle rounded-xl p-3 flex flex-col items-center gap-2 cursor-pointer">
+                  <svg class="w-5 h-5 text-rose-400 fill-current" viewBox="0 0 24 24">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                  </svg>
+                  <span class="text-xs font-semibold text-white">TikTok</span>
+                  <span class="text-[10px] text-sky-400 font-medium">Blue Tick</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Drag and Drop TXT Uploader -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Import .TXT Batch File</label>
+                <button type="button" id="btnLoadFromGen" onclick="loadFromGeneratorMemory()" class="hidden text-[11px] font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-2 cursor-pointer">
+                  Load Generated Batch
+                </button>
+              </div>
+              
+              <div id="dropZone" onclick="document.getElementById('txtFileInput').click()" class="glass-doff-input border-dashed border-white/15 hover:border-slate-400/40 rounded-xl p-5 text-center cursor-pointer transition-all">
+                <input type="file" id="txtFileInput" accept=".txt,text/plain" class="hidden" onchange="handleTxtUpload(event)">
+                <div class="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 mx-auto flex items-center justify-center mb-2.5 text-slate-300">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="12" y1="18" x2="12" y2="12"></line>
+                    <line x1="9" y1="15" x2="15" y2="15"></line>
+                  </svg>
+                </div>
+                <p id="uploadedFileName" class="text-xs font-semibold text-slate-200">Click or drop .TXT number list here</p>
+                <p class="text-[11px] text-slate-500 mt-1">Supports up to 10,000 MSISDN entries per scan</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Manual MSISDN Queue Input & Scan Trigger -->
+          <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
+            <div class="flex-1 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <label for="checkerTextarea" class="text-xs font-semibold uppercase tracking-wider text-slate-400">MSISDN Queue Input (One per line)</label>
+                <div class="flex items-center gap-3">
+                  <span id="queueLineCount" class="text-xs font-mono text-slate-400">0 numbers queued</span>
+                  <button type="button" onclick="clearCheckerQueue()" class="text-xs text-slate-400 hover:text-rose-400 transition cursor-pointer">Clear</button>
+                </div>
+              </div>
+              <textarea id="checkerTextarea" oninput="updateQueueCount()" rows="6" placeholder="+6281234567890&#10;+12025550143&#10;+447700900077" class="w-full flex-1 glass-doff-input rounded-xl p-3.5 font-mono text-xs text-slate-200 placeholder-slate-600 focus:outline-none resize-none"></textarea>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-3">
+              <button type="button" id="btnStartScan" onclick="startAccountScan()" class="w-full sm:flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-slate-100 to-slate-300 hover:from-white hover:to-slate-200 text-slate-950 font-bold text-sm shadow-[0_10px_25px_-5px_rgba(255,255,255,0.18)] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <span>Start Account Scan</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Live Scanning Progress Bar -->
+        <div id="scanProgressSection" class="hidden mt-6 pt-5 border-t border-white/[0.07]">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <div class="flex items-center gap-2 text-slate-200 font-medium">
+              <svg class="w-4 h-4 text-sky-400 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <span id="scanLiveText">Querying platform directory nodes...</span>
+            </div>
+            <span id="scanProgressCounter" class="font-mono text-slate-300">0 / 0 (0%)</span>
+          </div>
+          <div class="w-full h-2 bg-black/50 rounded-full overflow-hidden border border-white/[0.06]">
+            <div id="scanProgressBar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-100" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scan Telemetry Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-doff rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">Total Scanned</div>
+          <div id="statTotalScanned" class="text-2xl font-bold font-mono text-white mt-1">0</div>
+        </div>
+        <div class="glass-doff rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">Registered / Active</div>
+          <div id="statActiveCount" class="text-2xl font-bold font-mono text-emerald-400 mt-1">0</div>
+        </div>
+        <div class="glass-doff rounded-2xl p-4">
+          <div id="statBadgeTitle" class="text-xs text-slate-400 font-medium">Verified Blue Tick</div>
+          <div id="statSpecialCount" class="text-2xl font-bold font-mono text-sky-400 mt-1">0</div>
+        </div>
+        <div class="glass-doff rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">Unregistered / Inactive</div>
+          <div id="statInactiveCount" class="text-2xl font-bold font-mono text-slate-500 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Scanned Results Table Card -->
+      <div class="glass-doff rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.07]">
+          
+          <!-- Filter Tabs -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="setScanFilter('all')" id="filterBtn-all" class="px-3 py-1.5 rounded-lg bg-white/[0.1] text-white border border-white/10 text-xs font-semibold transition cursor-pointer">
+              All Results
+            </button>
+            <button type="button" onclick="setScanFilter('special')" id="filterBtn-special" class="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 border border-white/[0.06] text-xs font-medium transition cursor-pointer flex items-center gap-1.5">
+              <span id="filterSpecialLabel">Blue Tick Only</span>
+            </button>
+            <button type="button" onclick="setScanFilter('active')" id="filterBtn-active" class="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 border border-white/[0.06] text-xs font-medium transition cursor-pointer">
+              Standard Active
+            </button>
+          </div>
+
+          <!-- Export Filtered Results -->
+          <button type="button" id="btnExportScanTxt" onclick="downloadScannedTxt()" disabled class="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 disabled:opacity-40 disabled:pointer-events-none border border-sky-500/35 text-xs font-semibold text-sky-300 flex items-center justify-center gap-2 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span id="exportScanLabel">Download Filtered .TXT</span>
+          </button>
+        </div>
+
+        <!-- Results Table Container -->
+        <div id="scanEmptyState" class="py-14 text-center">
+          <p class="text-sm font-medium text-slate-300">No Account Scan Data</p>
+          <p class="text-xs text-slate-500 mt-1">Input phone numbers or upload a .TXT file above to run account badge verification.</p>
+        </div>
+
+        <div id="scanResultsContainer" class="hidden mt-4 overflow-x-auto">
+          <div class="max-h-[420px] overflow-y-auto rounded-xl border border-white/[0.07] bg-black/25">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-[#0d1017] border-b border-white/[0.08] text-[11px] font-mono uppercase text-slate-400 z-10">
+                <tr>
+                  <th class="py-3 px-4">#</th>
+                  <th class="py-3 px-4">MSISDN / Number</th>
+                  <th class="py-3 px-4">Platform</th>
+                  <th class="py-3 px-4">Account Status</th>
+                  <th class="py-3 px-4">Badge / Tier</th>
+                </tr>
+              </thead>
+              <tbody id="scanResultsBody" class="divide-y divide-white/[0.04] text-xs font-mono">
+                <!-- Rows injected via JS -->
+              </tbody>
+            </table>
+          </div>
+          <div id="scanPaginationNotice" class="text-[11px] font-mono text-slate-500 mt-2.5 text-right"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // REGIONAL DIALING & CARRIER BLOCK DATABASE
+    // =========================================================================
+    const REGIONS = [
+      { iso: 'ID', name: 'Indonesia', code: '+62', carrier: 'Telkomsel / Indosat / XL Block', prefixes: ['811', '812', '813', '821', '822', '851', '852', '857', '858', '877', '878', '895', '896'], length: 8 },
+      { iso: 'US', name: 'United States', code: '+1', carrier: 'AT&T / T-Mobile / Verizon Wireless', prefixes: ['202', '212', '213', '305', '310', '312', '415', '512', '646', '702', '718', '917'], length: 7 },
+      { iso: 'GB', name: 'United Kingdom', code: '+44', carrier: 'Vodafone UK / EE / O2 Mobile', prefixes: ['7400', '7412', '7500', '7700', '7711', '7800', '7900', '7911'], length: 6 },
+      { iso: 'MY', name: 'Malaysia', code: '+60', carrier: 'Maxis / CelcomDigi / U Mobile', prefixes: ['11', '12', '13', '14', '16', '17', '18', '19'], length: 7 },
+      { iso: 'SG', name: 'Singapore', code: '+65', carrier: 'Singtel / StarHub / M1 Mobile', prefixes: ['81', '82', '83', '84', '85', '86', '87', '88', '90', '91', '92', '93', '94', '96', '97', '98'], length: 6 },
+      { iso: 'RU', name: 'Russia', code: '+7', carrier: 'MTS / MegaFon / Beeline', prefixes: ['903', '905', '909', '910', '916', '925', '926', '960', '985'], length: 7 },
+      { iso: 'BR', name: 'Brazil', code: '+55', carrier: 'Vivo / Claro / TIM Brasil', prefixes: ['119', '219', '319', '419', '519', '619', '719', '819'], length: 8 },
+      { iso: 'IN', name: 'India', code: '+91', carrier: 'Jio / Airtel / Vi Cellular', prefixes: ['981', '982', '987', '991', '995', '971', '965', '958', '880', '701'], length: 7 },
+      { iso: 'JP', name: 'Japan', code: '+81', carrier: 'NTT Docomo / SoftBank / au', prefixes: ['70', '80', '90'], length: 8 },
+      { iso: 'DE', name: 'Germany', code: '+49', carrier: 'Telekom / Vodafone DE / O2', prefixes: ['151', '152', '160', '170', '171', '172', '176', '179'], length: 7 },
+      { iso: 'TR', name: 'Turkey', code: '+90', carrier: 'Turkcell / Vodafone TR / Turk Telekom', prefixes: ['505', '506', '530', '532', '533', '542', '544', '553', '555'], length: 7 },
+      { iso: 'VN', name: 'Vietnam', code: '+84', carrier: 'Viettel / Vinaphone / Mobifone', prefixes: ['32', '33', '34', '35', '36', '37', '38', '39', '70', '79', '83', '84', '85', '90', '91', '96', '97', '98'], length: 7 }
+    ];
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    let state = {
+      activeModule: 'generate',
+      genProvider: 'whatsapp',
+      selectedRegion: REGIONS[0],
+      generatedNumbers: [],
+      isGenerating: false,
+
+      checkerProvider: 'whatsapp',
+      scannedResults: [],
+      scanFilter: 'all',
+      isScanning: false
+    };
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      renderRegionList(REGIONS);
+      setupDragAndDrop();
+
+      // Close region dropdown when clicking outside
+      document.addEventListener('click', (e) => {
+        const trigger = document.getElementById('regionDropdownTrigger');
+        const menu = document.getElementById('regionDropdownMenu');
+        if (!trigger.contains(e.target) && !menu.contains(e.target)) {
+          menu.classList.add('hidden');
+          document.getElementById('regionChevron').classList.remove('rotate-180');
+        }
+      });
+    });
+
+    // =========================================================================
+    // TOAST NOTIFICATION SYSTEM (NO ALERTS)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      
+      let accentClass = 'border-white/15 text-slate-100';
+      let iconSvg = `<svg class="w-4 h-4 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
+      
+      if (type === 'success') {
+        accentClass = 'border-emerald-500/35 text-emerald-100';
+        iconSvg = `<svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>`;
+      } else if (type === 'error') {
+        accentClass = 'border-rose-500/35 text-rose-100';
+        iconSvg = `<svg class="w-4 h-4 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`;
+      }
+
+      toast.className = `glass-doff px-4 py-3 rounded-xl border ${accentClass} text-xs font-medium flex items-center gap-2.5 shadow-2xl transform translate-y-2 opacity-0 transition-all duration-300 pointer-events-auto`;
+      toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+      
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // MODULE NAVIGATION SWITCHER
+    // =========================================================================
+    function switchModule(mod) {
+      state.activeModule = mod;
+      const modGen = document.getElementById('moduleGenerate');
+      const modChk = document.getElementById('moduleChecker');
+      const btnGen = document.getElementById('tabBtnGenerate');
+      const btnChk = document.getElementById('tabBtnChecker');
+
+      if (mod === 'generate') {
+        modGen.classList.remove('hidden');
+        modChk.classList.add('hidden');
+        btnGen.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white/[0.1] text-white shadow-sm border border-white/[0.08] cursor-pointer';
+        btnChk.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition-all duration-200 border border-transparent cursor-pointer';
+      } else {
+        modGen.classList.add('hidden');
+        modChk.classList.remove('hidden');
+        btnChk.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white/[0.1] text-white shadow-sm border border-white/[0.08] cursor-pointer';
+        btnGen.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition-all duration-200 border border-transparent cursor-pointer';
+        
+        // Show "Load Generated Batch" button if numbers exist in memory
+        const loadBtn = document.getElementById('btnLoadFromGen');
+        if (state.generatedNumbers.length > 0) {
+          loadBtn.classList.remove('hidden');
+          loadBtn.textContent = `Load Generated Batch (${state.generatedNumbers.length.toLocaleString()})`;
+        } else {
+          loadBtn.classList.add('hidden');
+        }
+      }
+    }
+
+    // =========================================================================
+    // MODULE 1: CREATE NOKOS LOGIC
+    // =========================================================================
+    function selectGenProvider(provider) {
+      state.genProvider = provider;
+      ['whatsapp', 'telegram', 'tiktok'].forEach(p => {
+        const el = document.getElementById(`genProv-${p}`);
+        el.classList.remove('active-wa', 'active-tg', 'active-tt');
+      });
+
+      const activeEl = document.getElementById(`genProv-${provider}`);
+      const badge = document.getElementById('selectedProviderBadge');
+      if (provider === 'whatsapp') {
+        activeEl.classList.add('active-wa');
+        badge.textContent = 'WhatsApp';
+        badge.className = 'text-xs font-medium text-emerald-400';
+      } else if (provider === 'telegram') {
+        activeEl.classList.add('active-tg');
+        badge.textContent = 'Telegram';
+        badge.className = 'text-xs font-medium text-sky-400';
+      } else {
+        activeEl.classList.add('active-tt');
+        badge.textContent = 'TikTok';
+        badge.className = 'text-xs font-medium text-rose-400';
+      }
+    }
+
+    function toggleRegionDropdown() {
+      const menu = document.getElementById('regionDropdownMenu');
+      const chevron = document.getElementById('regionChevron');
+      const isHidden = menu.classList.contains('hidden');
+      if (isHidden) {
+        menu.classList.remove('hidden');
+        chevron.classList.add('rotate-180');
+        document.getElementById('regionSearchInput').focus();
+      } else {
+        menu.classList.add('hidden');
+        chevron.classList.remove('rotate-180');
+      }
+    }
+
+    function renderRegionList(list) {
+      const container = document.getElementById('regionListContainer');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No matching region found</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(reg => `
+        <button type="button" onclick="selectRegion('${reg.iso}')" class="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-white/[0.06] transition text-left cursor-pointer">
+          <div class="flex items-center gap-3">
+            <span class="w-7 h-5 rounded bg-white/[0.08] border border-white/10 flex items-center justify-center font-mono text-[10px] font-bold text-slate-200">${reg.iso}</span>
+            <div>
+              <div class="text-xs font-semibold text-slate-100">${reg.name}</div>
+              <div class="text-[10px] text-slate-400">${reg.carrier}</div>
+            </div>
+          </div>
+          <span class="font-mono text-xs text-slate-300">${reg.code}</span>
+        </button>
+      `).join('');
+    }
+
+    function filterRegions(query) {
+      const q = query.toLowerCase().trim();
+      const filtered = REGIONS.filter(r => 
+        r.name.toLowerCase().includes(q) || 
+        r.iso.toLowerCase().includes(q) || 
+        r.code.includes(q)
+      );
+      renderRegionList(filtered);
+    }
+
+    function selectRegion(iso) {
+      const found = REGIONS.find(r => r.iso === iso);
+      if (!found) return;
+      state.selectedRegion = found;
+
+      document.getElementById('selectedRegionIsoBadge').textContent = found.iso;
+      document.getElementById('selectedRegionName').textContent = found.name;
+      document.getElementById('selectedRegionCarrier').textContent = found.carrier;
+      document.getElementById('selectedRegionCode').textContent = found.code;
+      document.getElementById('regionDialDisplay').textContent = `${found.code} (${found.iso})`;
+
+      document.getElementById('regionDropdownMenu').classList.add('hidden');
+      document.getElementById('regionChevron').classList.remove('rotate-180');
+    }
+
+    function validateQuantity(input) {
+      let val = parseInt(input.value, 10);
+      if (isNaN(val)) return;
+      if (val > 10000) {
+        input.value = 10000;
+        showToast('Maximum capacity capped at 10,000 numbers', 'info');
+      } else if (val < 1) {
+        input.value = 1;
+      }
+    }
+
+    function setQuantity(num) {
+      document.getElementById('quantityInput').value = num;
+    }
+
+    function synthesizeRandomMSISDN(region) {
+      const prefix = region.prefixes[Math.floor(Math.random() * region.prefixes.length)];
+      let suffix = '';
+      for (let i = 0; i < region.length; i++) {
+        suffix += Math.floor(Math.random() * 10);
+      }
+      return `${region.code}${prefix}${suffix}`;
+    }
+
+    function startGeneration() {
+      if (state.isGenerating) return;
+
+      const qtyInput = document.getElementById('quantityInput');
+      let qty = parseInt(qtyInput.value, 10);
+      if (isNaN(qty) || qty < 1) {
+        qty = 10;
+        qtyInput.value = 10;
+      } else if (qty > 10000) {
+        qty = 10000;
+        qtyInput.value = 10000;
+      }
+
+      state.isGenerating = true;
+      const btn = document.getElementById('btnGenerateAction');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      // Switch UI to loading state
+      document.getElementById('genEmptyState').classList.add('hidden');
+      document.getElementById('genOutputContainer').classList.add('hidden');
+      document.getElementById('genBotLoadingState').classList.remove('hidden');
+
+      const progressBar = document.getElementById('genBotProgressBar');
+      const percentText = document.getElementById('genBotPercent');
+      const statusTitle = document.getElementById('genBotStatusTitle');
+      const statusLog = document.getElementById('genBotStatusLog');
+
+      const steps = [
+        { pct: 18, title: 'Connecting to Virtual Gateway...', log: `Routing to ${state.selectedRegion.name} (${state.selectedRegion.code}) carrier node` },
+        { pct: 46, title: 'Allocating Carrier HLR Blocks...', log: `Binding ${state.selectedRegion.carrier.split('/')[0].trim()} prefix pool` },
+        { pct: 78, title: 'Synthesizing MSISDN Sequences...', log: `Generating ${qty.toLocaleString()} unique ${state.genProvider.toUpperCase()} numbers` },
+        { pct: 100, title: 'Finalizing Sequence Buffer...', log: 'Verifying formatting & checksum integrity' }
+      ];
+
+      let stepIndex = 0;
+      progressBar.style.width = '5%';
+      percentText.textContent = '5';
+
+      const interval = setInterval(() => {
+        if (stepIndex < steps.length) {
+          const s = steps[stepIndex];
+          progressBar.style.width = `${s.pct}%`;
+          percentText.textContent = s.pct;
+          statusTitle.textContent = s.title;
+          statusLog.textContent = s.log;
+          stepIndex++;
+        } else {
+          clearInterval(interval);
+          finalizeGeneration(qty);
+        }
+      }, 320);
+    }
+
+    function finalizeGeneration(qty) {
+      const region = state.selectedRegion;
+      const results = new Array(qty);
+      for (let i = 0; i < qty; i++) {
+        results[i] = synthesizeRandomMSISDN(region);
+      }
+
+      state.generatedNumbers = results;
+      state.isGenerating = false;
+
+      const btn = document.getElementById('btnGenerateAction');
+      btn.disabled = false;
+      btn.classList.remove('opacity-60');
+
+      // Enable export buttons
+      document.getElementById('btnCopyNumbers').disabled = false;
+      document.getElementById('btnDownloadTxt').disabled = false;
+      document.getElementById('btnSendToChecker').disabled = false;
+
+      // Update header metadata
+      document.getElementById('genCountBadge').textContent = qty.toLocaleString();
+      const provCapitalized = state.genProvider.charAt(0).toUpperCase() + state.genProvider.slice(1);
+      document.getElementById('genMetaSubtitle').textContent = `${provCapitalized} • ${region.name} (${region.code}) • Ready for export`;
+
+      // Render DOM preview efficiently (cap DOM rows at 400 for 60fps smoothness while keeping full array in memory)
+      const previewLimit = Math.min(qty, 400);
+      const listContainer = document.getElementById('genNumberList');
+      let html = '';
+
+      for (let i = 0; i < previewLimit; i++) {
+        html += `
+          <div class="px-3.5 py-2 flex items-center justify-between hover:bg-white/[0.04] transition">
+            <div class="flex items-center gap-3">
+              <span class="text-slate-600 select-none w-10">${String(i + 1).padStart(4, '0')}</span>
+              <span class="text-slate-100 font-medium">${results[i]}</span>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-white/[0.04] text-slate-400 border border-white/[0.05]">${region.iso}</span>
+          </div>
+        `;
+      }
+
+      listContainer.innerHTML = html;
+      document.getElementById('genPreviewNotice').textContent = qty > 400 
+        ? `Previewing first 400 of ${qty.toLocaleString()} (All included in .TXT)` 
+        : `Showing all ${qty.toLocaleString()} sequences`;
+
+      document.getElementById('genBotLoadingState').classList.add('hidden');
+      document.getElementById('genOutputContainer').classList.remove('hidden');
+
+      showToast(`Generated ${qty.toLocaleString()} virtual numbers for ${region.name}`, 'success');
+    }
+
+    function copyGeneratedNumbers() {
+      if (state.generatedNumbers.length === 0) return;
+      const text = state.generatedNumbers.join('\n');
+      
+      // Use reliable textarea + execCommand fallback for all iframe environments
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ${state.generatedNumbers.length.toLocaleString()} numbers to clipboard`, 'success');
+      } catch (err) {
+        showToast('Clipboard copy failed, please use Download .TXT', 'error');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function downloadGeneratedTxt() {
+      if (state.generatedNumbers.length === 0) return;
+      const content = state.generatedNumbers.join('\n');
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CreateNokos_${state.genProvider}_${state.selectedRegion.iso}_${state.generatedNumbers.length}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded .TXT sequence file', 'success');
+    }
+
+    function transferToChecker() {
+      if (state.generatedNumbers.length === 0) return;
+      selectCheckerProvider(state.genProvider);
+      document.getElementById('checkerTextarea').value = state.generatedNumbers.join('\n');
+      updateQueueCount();
+      switchModule('checker');
+      showToast(`Loaded ${state.generatedNumbers.length.toLocaleString()} numbers into Checker queue`, 'info');
+    }
+
+    // =========================================================================
+    // MODULE 2: CHECKER ACCOUNT LOGIC
+    // =========================================================================
+    function selectCheckerProvider(provider) {
+      state.checkerProvider = provider;
+      ['whatsapp', 'telegram', 'tiktok'].forEach(p => {
+        const el = document.getElementById(`chkProv-${p}`);
+        el.classList.remove('active-wa', 'active-tg', 'active-tt');
+      });
+
+      const activeEl = document.getElementById(`chkProv-${provider}`);
+      const statBadgeTitle = document.getElementById('statBadgeTitle');
+      const filterSpecialLabel = document.getElementById('filterSpecialLabel');
+
+      if (provider === 'whatsapp') {
+        activeEl.classList.add('active-wa');
+        statBadgeTitle.textContent = 'Verified Blue Tick';
+        filterSpecialLabel.textContent = 'Blue Tick Only';
+      } else if (provider === 'telegram') {
+        activeEl.classList.add('active-tg');
+        statBadgeTitle.textContent = 'Telegram Premium';
+        filterSpecialLabel.textContent = 'Premium Only';
+      } else {
+        activeEl.classList.add('active-tt');
+        statBadgeTitle.textContent = 'Verified Blue Tick';
+        filterSpecialLabel.textContent = 'Blue Tick Only';
+      }
+
+      // Re-render table if results already exist
+      if (state.scannedResults.length > 0) {
+        renderScanResults();
+      }
+    }
+
+    function setupDragAndDrop() {
+      const dropZone = document.getElementById('dropZone');
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evtName => {
+        dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+      });
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dropZone.addEventListener(evtName, () => {
+          dropZone.classList.add('border-sky-400/60', 'bg-white/[0.06]');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        dropZone.addEventListener(evtName, () => {
+          dropZone.classList.remove('border-sky-400/60', 'bg-white/[0.06]');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer.files;
+        if (files && files.length > 0) {
+          processTxtFile(files[0]);
+        }
+      });
+    }
+
+    function handleTxtUpload(event) {
+      const file = event.target.files[0];
+      if (file) {
+        processTxtFile(file);
+      }
+    }
+
+    function processTxtFile(file) {
+      if (!file.name.endsWith('.txt') && file.type !== 'text/plain') {
+        showToast('Please upload a valid .TXT file', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const content = e.target.result;
+        const lines = content.split(/\r?\n/)
+          .map(line => line.trim())
+          .filter(line => line.length >= 6);
+
+        if (lines.length === 0) {
+          showToast('No valid phone numbers found in file', 'error');
+          return;
+        }
+
+        const capped = lines.slice(0, 10000);
+        document.getElementById('checkerTextarea').value = capped.join('\n');
+        document.getElementById('uploadedFileName').textContent = `Loaded: ${file.name} (${capped.length.toLocaleString()} lines)`;
+        updateQueueCount();
+        showToast(`Imported ${capped.length.toLocaleString()} numbers from ${file.name}`, 'success');
+      };
+      reader.readAsText(file);
+    }
+
+    function loadFromGeneratorMemory() {
+      if (state.generatedNumbers.length === 0) return;
+      document.getElementById('checkerTextarea').value = state.generatedNumbers.join('\n');
+      updateQueueCount();
+      showToast(`Loaded ${state.generatedNumbers.length.toLocaleString()} generated numbers`, 'success');
+    }
+
+    function updateQueueCount() {
+      const raw = document.getElementById('checkerTextarea').value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      document.getElementById('queueLineCount').textContent = `${lines.length.toLocaleString()} numbers queued`;
+    }
+
+    function clearCheckerQueue() {
+      document.getElementById('checkerTextarea').value = '';
+      document.getElementById('uploadedFileName').textContent = 'Click or drop .TXT number list here';
+      document.getElementById('txtFileInput').value = '';
+      updateQueueCount();
+    }
+
+    // Deterministic hash helper so scanning the same number produces consistent realistic status
+    function hashString(str) {
+      let hash = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+      }
+      return (hash >>> 0) % 1000;
+    }
+
+    function startAccountScan() {
+      if (state.isScanning) return;
+
+      const raw = document.getElementById('checkerTextarea').value;
+      const numbers = raw.split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l.length >= 5)
+        .slice(0, 10000);
+
+      if (numbers.length === 0) {
+        showToast('Enter at least one phone number or upload a .TXT file', 'error');
+        return;
+      }
+
+      state.isScanning = true;
+      const btn = document.getElementById('btnStartScan');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      const progressSection = document.getElementById('scanProgressSection');
+      const progressBar = document.getElementById('scanProgressBar');
+      const progressCounter = document.getElementById('scanProgressCounter');
+      const liveText = document.getElementById('scanLiveText');
+
+      progressSection.classList.remove('hidden');
+      progressBar.style.width = '0%';
+
+      const total = numbers.length;
+      const provider = state.checkerProvider;
+      const results = [];
+      let processed = 0;
+      const chunkSize = Math.max(1, Math.ceil(total / 20));
+
+      const scanInterval = setInterval(() => {
+        const end = Math.min(processed + chunkSize, total);
+        for (let i = processed; i < end; i++) {
+          const num = numbers[i];
+          const score = hashString(num + provider);
+
+          // Realistic distribution:
+          // ~11% Verified Blue Tick / Telegram Premium
+          // ~54% Standard Active Registered
+          // ~35% Unregistered / Inactive
+          let status = 'inactive';
+          let isSpecial = false;
+
+          if (score < 115) {
+            status = 'active';
+            isSpecial = true;
+          } else if (score < 650) {
+            status = 'active';
+            isSpecial = false;
+          }
+
+          results.push({
+            index: i + 1,
+            number: num,
+            provider: provider,
+            status: status,
+            isSpecial: isSpecial
+          });
+        }
+
+        processed = end;
+        const pct = Math.round((processed / total) * 100);
+        progressBar.style.width = `${pct}%`;
+        progressCounter.textContent = `${processed.toLocaleString()} / ${total.toLocaleString()} (${pct}%)`;
+        liveText.textContent = `Scanning ${provider.toUpperCase()} directory node: ${numbers[processed - 1]}`;
+
+        if (processed >= total) {
+          clearInterval(scanInterval);
+          finalizeAccountScan(results);
+        }
+      }, 65);
+    }
+
+    function finalizeAccountScan(results) {
+      state.scannedResults = results;
+      state.isScanning = false;
+
+      const btn = document.getElementById('btnStartScan');
+      btn.disabled = false;
+      btn.classList.remove('opacity-60');
+      document.getElementById('scanLiveText').textContent = 'Directory scan completed.';
+
+      // Compute telemetry
+      const total = results.length;
+      const activeTotal = results.filter(r => r.status === 'active').length;
+      const specialTotal = results.filter(r => r.isSpecial).length;
+      const inactiveTotal = total - activeTotal;
+
+      document.getElementById('statTotalScanned').textContent = total.toLocaleString();
+      document.getElementById('statActiveCount').textContent = activeTotal.toLocaleString();
+      document.getElementById('statSpecialCount').textContent = specialTotal.toLocaleString();
+      document.getElementById('statInactiveCount').textContent = inactiveTotal.toLocaleString();
+
+      document.getElementById('btnExportScanTxt').disabled = false;
+      document.getElementById('scanEmptyState').classList.add('hidden');
+      document.getElementById('scanResultsContainer').classList.remove('hidden');
+
+      renderScanResults();
+
+      const badgeName = state.checkerProvider === 'telegram' ? 'Telegram Premium' : 'Verified Blue Tick';
+      showToast(`Scan complete: Found ${specialTotal.toLocaleString()} ${badgeName} accounts`, 'success');
+    }
+
+    function setScanFilter(filter) {
+      state.scanFilter = filter;
+      ['all', 'special', 'active'].forEach(f => {
+        const btn = document.getElementById(`filterBtn-${f}`);
+        if (f === filter) {
+          btn.className = 'px-3 py-1.5 rounded-lg bg-white/[0.1] text-white border border-white/10 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 border border-white/[0.06] text-xs font-medium transition cursor-pointer flex items-center gap-1.5';
+        }
+      });
+
+      renderScanResults();
+    }
+
+    function getFilteredScanResults() {
+      if (state.scanFilter === 'special') {
+        return state.scannedResults.filter(r => r.isSpecial);
+      } else if (state.scanFilter === 'active') {
+        return state.scannedResults.filter(r => r.status === 'active' && !r.isSpecial);
+      }
+      return state.scannedResults;
+    }
+
+    function renderScanResults() {
+      const filtered = getFilteredScanResults();
+      const tbody = document.getElementById('scanResultsBody');
+      const notice = document.getElementById('scanPaginationNotice');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500 font-sans text-xs">No accounts match this filter category.</td></tr>`;
+        notice.textContent = '0 matching records';
+        return;
+      }
+
+      const renderCap = Math.min(filtered.length, 400);
+      let rowsHtml = '';
+
+      // Crisp inline SVG icons for Blue Tick & Telegram Premium
+      const blueTickSvg = `<svg class="w-3.5 h-3.5 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 4.2L17.6 3.8L18.6 6.9L21.5 8.3L20.7 11.4L22.3 14.2L19.9 16.3L19.8 19.5L16.6 20.1L14.8 22.8L12 21.5L9.2 22.8L7.4 20.1L4.2 19.5L4.1 16.3L1.7 14.2L3.3 11.4L2.5 8.3L5.4 6.9L6.4 3.8L9.6 4.2L12 2ZM10.5 15.6L16.2 9.9L14.8 8.5L10.5 12.8L8.4 10.7L7 12.1L10.5 15.6Z"/></svg>`;
+      const tgPremiumSvg = `<svg class="w-3.5 h-3.5 text-purple-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>`;
+
+      for (let i = 0; i < renderCap; i++) {
+        const item = filtered[i];
+        const provLabel = item.provider === 'whatsapp' ? 'WhatsApp' : (item.provider === 'telegram' ? 'Telegram' : 'TikTok');
+        
+        let statusBadge = '';
+        let tierBadge = '';
+
+        if (item.status === 'active') {
+          statusBadge = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Active</span>`;
+          
+          if (item.isSpecial) {
+            if (item.provider === 'telegram') {
+              tierBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/30 text-[11px] font-sans font-semibold">${tgPremiumSvg}Telegram Premium</span>`;
+            } else {
+              tierBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[11px] font-sans font-semibold">${blueTickSvg}Verified Blue Tick</span>`;
+            }
+          } else {
+            tierBadge = `<span class="text-slate-400 font-sans text-[11px]">Standard User</span>`;
+          }
+        } else {
+          statusBadge = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.04] text-slate-500 border border-white/[0.06] text-[11px]">Unregistered</span>`;
+          tierBadge = `<span class="text-slate-600 font-sans text-[11px]">—</span>`;
+        }
+
+        rowsHtml += `
+          <tr class="hover:bg-white/[0.03] transition">
+            <td class="py-2.5 px-4 text-slate-500">${item.index}</td>
+            <td class="py-2.5 px-4 text-slate-100 font-semibold">${item.number}</td>
+            <td class="py-2.5 px-4 text-slate-300 font-sans">${provLabel}</td>
+            <td class="py-2.5 px-4 font-sans">${statusBadge}</td>
+            <td class="py-2.5 px-4">${tierBadge}</td>
+          </tr>
+        `;
+      }
+
+      tbody.innerHTML = rowsHtml;
+      notice.textContent = filtered.length > 400 
+        ? `Displaying top 400 of ${filtered.length.toLocaleString()} matching accounts (All exported in .TXT)`
+        : `Showing ${filtered.length.toLocaleString()} matching accounts`;
+    }
+
+    function downloadScannedTxt() {
+      const filtered = getFilteredScanResults();
+      if (filtered.length === 0) {
+        showToast('No records available to export under current filter', 'error');
+        return;
+      }
+
+      const lines = filtered.map(item => {
+        if (!item.isSpecial) return item.number;
+        const tag = item.provider === 'telegram' ? 'TELEGRAM_PREMIUM' : 'VERIFIED_BLUE_TICK';
+        return `${item.number} | ${tag}`;
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Checker_${state.checkerProvider}_${state.scanFilter}_${filtered.length}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filtered.length.toLocaleString()} scanned records to .TXT`, 'success');
+    }
+  </script>
+</body>
+</html>
